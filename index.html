@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecretPic</title>
+<link rel="icon" href="/logo.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Lora:wght@400;700&display=swap');
+:root { --bg:#F4EDE0; --card:#FBF7EE; --line:#CBB994; --ink:#2B2118; --mute:#5E5040; --red:#A3281E; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:'Lora', Georgia, serif; }
+.wrap { max-width:1000px; margin:0 auto; padding:40px 20px; }
+.head { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; gap:12px; flex-wrap:wrap; }
+.brand { display:flex; align-items:center; gap:14px; }
+.brand img { width:52px; height:52px; }
+.title { font-size:26px; font-weight:700; letter-spacing:-.5px; line-height:1.2; }
+.sub { font-size:14px; color:var(--mute); margin-top:4px; }
+.stamp { transform:rotate(-8deg); border:3px solid var(--red); color:var(--red); padding:4px 14px; font-weight:700; font-size:18px; letter-spacing:3px; }
+.tabs { display:flex; gap:24px; border-bottom:1px solid var(--line); margin-bottom:20px; }
+.tab { background:none; border:0; border-bottom:3px solid transparent; padding:10px 2px; font:inherit; font-weight:700; color:var(--mute); cursor:pointer; }
+.tab.on { color:var(--ink); border-bottom-color:var(--red); }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+@media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+.card { background:var(--card); border:1px solid var(--line); border-radius:2px; padding:24px; }
+label.lbl { display:block; font-size:14px; margin:14px 0 6px; }
+.drop { display:block; border:2px dashed var(--line); padding:18px; text-align:center; cursor:pointer; color:var(--mute); font-size:14px; word-break:break-all; }
+.drop:hover { border-color:var(--red); }
+.drop input { display:none; }
+textarea, input[type=password] { width:100%; background:#fff; border:1px solid var(--line); border-radius:2px; color:var(--ink); font:inherit; padding:10px; }
+textarea { min-height:120px; resize:vertical; }
+textarea:disabled, input:disabled { background:#eee6d6; }
+.btn { width:100%; margin-top:16px; min-height:44px; background:var(--red); color:var(--card); border:0; border-radius:2px; font:inherit; font-weight:700; cursor:pointer; }
+.btn:disabled { background:var(--line); color:var(--mute); cursor:not-allowed; }
+a.btn { display:flex; align-items:center; justify-content:center; text-decoration:none; }
+.cap { font-size:13px; color:var(--mute); margin-top:6px; }
+.msg { padding:12px 14px; margin-top:14px; border-radius:2px; font-size:14px; }
+.ok { background:#e3efdc; border:1px solid #9bbf8a; }
+.err { background:#f7dcd8; border:1px solid #d49a93; }
+.warn { background:#f6ecc9; border:1px solid #d9c37a; }
+img.pv { width:100%; display:block; margin-top:10px; border:1px solid var(--line); }
+pre { background:#fff; border:1px solid var(--line); padding:12px; white-space:pre-wrap; word-break:break-word; font-family:Consolas, monospace; font-size:14px; margin:8px 0 0; }
+.hide { display:none; }
+.note { font-size:12px; color:var(--mute); margin-top:6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="brand">
+      <img src="/logo.svg" alt="">
+      <div>
+        <div class="title">SecretPic</div>
+        <div class="sub">Steganografi pesan teks pada citra PNG dengan metode LSB (alat peraga edukatif)</div>
+      </div>
+    </div>
+    <div class="stamp">RAHASIA</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" id="t-hide">Hide Message</button>
+    <button class="tab" id="t-ext">Extract Message</button>
+  </div>
+
+  <!-- ================= HIDE ================= -->
+  <div id="p-hide" class="grid">
+    <div class="card">
+      <label class="drop"><span id="h-name">Klik untuk memilih gambar PNG</span>
+        <input type="file" id="h-file" accept=".png,image/png"></label>
+      <div class="cap" id="h-cap">Unggah gambar PNG untuk melihat kapasitas pesan.</div>
+      <label class="lbl" for="h-msg">Pesan rahasia</label>
+      <textarea id="h-msg" placeholder="AKU SUDAH SAMPAI" disabled></textarea>
+      <div class="cap" id="h-used"></div>
+      <label class="lbl" for="h-pw">Password (opsional)</label>
+      <input type="password" id="h-pw" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin dikunci" disabled>
+      <div id="h-pw2-box" class="hide">
+        <label class="lbl" for="h-pw2">Ulangi password</label>
+        <input type="password" id="h-pw2" autocomplete="new-password">
+        <div class="note">Password minimal 4 karakter. Jika lupa, pesan tidak bisa dibuka lagi.</div>
+      </div>
+      <button class="btn" id="h-go" disabled>Sisipkan pesan</button>
+      <div id="h-status"></div>
+    </div>
+    <div class="card">
+      <div id="h-right" class="cap">Pratinjau gambar akan tampil di sini.</div>
+    </div>
+  </div>
+
+  <!-- ================= EXTRACT ================= -->
+  <div id="p-ext" class="card hide">
+    <label class="drop"><span id="e-name">Klik untuk memilih gambar stego (PNG)</span>
+      <input type="file" id="e-file" accept=".png,image/png"></label>
+    <div id="e-prev"></div>
+    <label class="lbl" for="e-pw">Password (isi jika pesan dikunci)</label>
+    <input type="password" id="e-pw" autocomplete="off" disabled>
+    <button class="btn" id="e-go" disabled>Baca pesan</button>
+    <div id="e-status"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MIN_PW = 4;
+
+function fmt(n) { return n.toLocaleString('id-ID'); }
+function fileToB64(file) {
+  return new Promise((ok, fail) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(',')[1]);
+    r.onerror = () => fail(new Error('Gagal membaca file.'));
+    r.readAsDataURL(file);
+  });
+}
+async function api(path, payload) {
+  let res;
+  try {
+    res = await fetch(path, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+  } catch (e) { throw {error: 'Tidak dapat terhubung ke server SecretPic.'}; }
+  const data = await res.json();
+  if (!res.ok) throw data;
+  return data;
+}
+function show(el, kind, text) {            // textContent: aman dari injeksi HTML
+  el.innerHTML = '';
+  if (!text) return;
+  const d = document.createElement('div');
+  d.className = 'msg ' + kind; d.textContent = text; el.appendChild(d);
+}
+
+// ---------- tab ----------
+$('t-hide').onclick = () => tab(true);
+$('t-ext').onclick = () => tab(false);
+function tab(isHide) {
+  $('t-hide').classList.toggle('on', isHide); $('t-ext').classList.toggle('on', !isHide);
+  $('p-hide').classList.toggle('hide', !isHide); $('p-ext').classList.toggle('hide', isHide);
+}
+
+// ---------- HIDE ----------
+let hImg = null, hInfo = null, hUrl = null, hOut = null;
+
+function hRefresh() {
+  const pw = $('h-pw').value;
+  const has = !!hInfo;
+  $('h-msg').disabled = !has; $('h-pw').disabled = !has;
+  $('h-pw2-box').classList.toggle('hide', !pw);
+  if (has) {
+    const cap = pw ? hInfo.capacity_password : hInfo.capacity;
+    const used = new TextEncoder().encode($('h-msg').value).length;
+    $('h-cap').textContent = 'Kapasitas pesan maksimum: ' + fmt(cap) + ' byte' + (pw ? ' (dengan password)' : '');
+    $('h-used').textContent = 'Terpakai ' + fmt(used) + ' byte, sisa ' + fmt(Math.max(cap - used, 0)) + ' byte';
+  }
+  $('h-go').disabled = !has || !$('h-msg').value;
+}
+$('h-msg').oninput = hRefresh; $('h-pw').oninput = hRefresh;
+
+$('h-file').onchange = async e => {
+  const f = e.target.files[0];
+  hOut = null; hInfo = null; show($('h-status'), '', '');
+  if (!f) return;
+  $('h-name').textContent = f.name;
+  if (hUrl) URL.revokeObjectURL(hUrl);
+  hUrl = URL.createObjectURL(f);
+  try {
+    hImg = await fileToB64(f);
+    hInfo = await api('/api/info', {image: hImg});
+    $('h-right').innerHTML = '';
+    const im = document.createElement('img'); im.className = 'pv'; im.src = hUrl; $('h-right').appendChild(im);
+    const c = document.createElement('div'); c.className = 'cap';
+    c.textContent = hInfo.width + ' × ' + hInfo.height + ' px. Pratinjau citra stego akan tampil di sini setelah pesan disisipkan.';
+    $('h-right').appendChild(c);
+    $('h-name').dataset.file = f.name;
+  } catch (err) {
+    hImg = null; hInfo = null;
+    show($('h-status'), 'err', err.error || String(err));
+    $('h-cap').textContent = 'Unggah gambar PNG untuk melihat kapasitas pesan.';
+    $('h-used').textContent = '';
+  }
+  hRefresh();
+};
+
+$('h-go').onclick = async () => {
+  const pw = $('h-pw').value;
+  if (pw) {
+    if (pw.length < MIN_PW) return show($('h-status'), 'err', 'Password minimal ' + MIN_PW + ' karakter.');
+    if (pw !== $('h-pw2').value) return show($('h-status'), 'err', 'Ulangi password tidak sama.');
+  }
+  $('h-go').disabled = true; show($('h-status'), 'warn', 'Memproses…');
+  try {
+    const r = await api('/api/hide', {image: hImg, message: $('h-msg').value, password: pw});
+    const bin = atob(r.image), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], {type: 'image/png'}));
+    const name = $('h-name').textContent.replace(/\.[^.]*$/, '') + '_stego.png';
+    const box = $('h-right'); box.innerHTML = '';
+    const ok = document.createElement('div'); ok.className = 'msg ok';
+    ok.textContent = pw ? 'Pesan berhasil disisipkan dan dikunci dengan password.' : 'Pesan berhasil disisipkan.';
+    const im = document.createElement('img'); im.className = 'pv'; im.src = url;
+    const a = document.createElement('a'); a.className = 'btn'; a.href = url; a.download = name; a.textContent = 'Unduh PNG stego';
+    const tip = document.createElement('div'); tip.className = 'cap';
+    tip.textContent = 'Tips: kirim sebagai berkas/dokumen, bukan foto, agar tidak terkompres.';
+    box.append(ok, im, a, tip);
+    show($('h-status'), '', '');
+  } catch (err) {
+    show($('h-status'), 'err', err.error || String(err));
+  }
+  hRefresh();
+};
+
+// ---------- EXTRACT ----------
+let eImg = null;
+$('e-file').onchange = async e => {
+  const f = e.target.files[0];
+  show($('e-status'), '', ''); $('e-prev').innerHTML = ''; eImg = null;
+  $('e-go').disabled = true; $('e-pw').disabled = true;
+  if (!f) return;
+  $('e-name').textContent = f.name;
+  try {
+    eImg = await fileToB64(f);
+    await api('/api/info', {image: eImg});              // validasi PNG
+    const im = document.createElement('img'); im.className = 'pv'; im.src = URL.createObjectURL(f);
+    $('e-prev').appendChild(im);
+    $('e-go').disabled = false; $('e-pw').disabled = false;
+  } catch (err) {
+    eImg = null; show($('e-status'), 'err', err.error || String(err));
+  }
+};
+
+$('e-go').onclick = async () => {
+  $('e-go').disabled = true; show($('e-status'), 'warn', 'Memproses…');
+  try {
+    const r = await api('/api/extract', {image: eImg, password: $('e-pw').value});
+    const box = $('e-status'); box.innerHTML = '';
+    const ok = document.createElement('div'); ok.className = 'msg ok'; ok.textContent = 'Pesan ditemukan:';
+    const pre = document.createElement('pre'); pre.textContent = r.message;
+    box.append(ok, pre);
+  } catch (err) {
+    show($('e-status'), err.need_password ? 'warn' : 'err', err.error || String(err));
+    if (err.need_password) $('e-pw').focus();
+  }
+  $('e-go').disabled = false;
+};
+</script>
+</body>
+</html>
