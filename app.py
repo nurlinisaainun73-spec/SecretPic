@@ -5,15 +5,15 @@ Jalankan:  python app.py   (browser terbuka otomatis di http://localhost:8501)
 import base64
 import binascii
 import json
+import os
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import lsb
-
 BASE = Path(__file__).parent
-HOST, PORT = "127.0.0.1", 8501          # hanya bisa diakses dari komputer sendiri
+HOST, PORT = "0.0.0.0", int(os.environ.get("PORT", 8501))          
 MAX_BODY = 20 * 1024 * 1024             # batas ukuran request (byte)
 MIN_PASSWORD = 4
 
